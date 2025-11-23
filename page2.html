@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nyota Award Application | NYOTA FUNDS</title>
+<style>
+body { font-family:Arial, sans-serif; background:#f0f4f7; display:flex; flex-direction:column; align-items:center; padding:20px; margin:0; }
+.step { text-align:center; font-weight:bold; margin-bottom:10px; }
+h2 { color:#2c3e50; text-align:center; }
+form { display:flex; flex-direction:column; width:100%; max-width:400px; }
+input, textarea { padding:12px; margin:10px 0; font-size:16px; border-radius:8px; border:1px solid #ccc; }
+.buttons { display:flex; justify-content:space-between; margin-top:10px; }
+button { padding:12px 20px; font-size:16px; border:none; border-radius:8px; cursor:pointer; }
+.back { background:#95a5a6; color:white; } .back:hover { background:#7f8c8d; }
+.next { background:#27ae60; color:white; } .next:hover { background:#1e8449; }
+</style>
+</head>
+<body>
+<div class="step">Step 1 of 5</div>
+<h2>Nyota Award Application Form</h2>
+<p>Fill in your details carefully. NYOTA FUNDS supports young Kenyans aged 18-29 (or 35 for PWDs).</p>
+<form id="loanForm">
+  <input type="text" name="fullName" placeholder="Full Name" required>
+  <input type="tel" name="phone" placeholder="Phone Number" required>
+  <input type="number" name="age" placeholder="Age" required>
+  <input type="text" name="location" placeholder="Location" required>
+  <textarea name="purpose" placeholder="Purpose of Award" rows="3" required></textarea>
+  <input type="text" name="referralCode" placeholder="Referral Code (if any)">
+  <div class="buttons">
+    <button type="button" class="back" onclick="location.href='index.html'">Back</button>
+    <button type="submit" class="next">Next</button>
+  </div>
+</form>
+<script>
+const loanForm=document.getElementById('loanForm');
+// Load previous values if exist
+loanForm.fullName.value=localStorage.getItem('fullName')||'';
+loanForm.phone.value=localStorage.getItem('phone')||'';
+loanForm.age.value=localStorage.getItem('age')||'';
+loanForm.location.value=localStorage.getItem('location')||'';
+loanForm.purpose.value=localStorage.getItem('purpose')||'';
+loanForm.referralCode.value=localStorage.getItem('referralCode')||'';
+loanForm.addEventListener('submit',function(e){
+  e.preventDefault();
+  localStorage.setItem('fullName',this.fullName.value);
+  localStorage.setItem('phone',this.phone.value);
+  localStorage.setItem('age',this.age.value);
+  localStorage.setItem('location',this.location.value);
+  localStorage.setItem('purpose',this.purpose.value);
+  localStorage.setItem('referralCode',this.referralCode.value);
+  window.location.href='page3.html';
+});
+</script>
+</body>
+</html>

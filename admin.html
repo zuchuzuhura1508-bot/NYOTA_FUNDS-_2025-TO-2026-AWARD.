@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>NYOTA FUNDS — Admin Panel</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;background:#f4f7fb;margin:0;padding:20px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  h1{margin:0;color:#2c3e50}
+  .controls{display:flex;gap:8px;align-items:center}
+  input[type=text],select{padding:8px;border-radius:6px;border:1px solid #ccc}
+  button{padding:8px 12px;border-radius:6px;border:none;cursor:pointer}
+  .logout{background:#e74c3c;color:white}
+  .export{background:#27ae60;color:white}
+  .statbar{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
+  .stat{background:white;padding:10px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+  table{width:100%;border-collapse:collapse;background:white;border-radius:6px;overflow:hidden}
+  th,td{padding:8px;border-bottom:1px solid #eee;text-align:center;font-size:13px}
+  th{background:#3498db;color:white}
+  tr.new-entry{background:#e8f8f0}
+  .action{padding:6px 8px;border-radius:6px;color:white;border:none;cursor:pointer;margin:2px}
+  .approve{background:#27ae60}.reject{background:#e74c3c}.pend{background:#f39c12}.del{background:#7f8c8d}
+  .bulk-tools{margin:8px 0;display:flex;gap:8px;align-items:center}
+  .toast{position:fixed;right:20px;bottom:20px;background:#333;color:white;padding:12px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.2);display:none}
+  @media (max-width:900px){th,td{font-size:12px;padding:6px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>NYOTA FUNDS — Admin Panel</h1>
+    <div style="color:#666;font-size:13px">Approve / Reject / Notify — realtime from Firebase</div>
+  </div>
+
+  <div class="controls">
+    <input id="search" type="text" placeholder="Search name, phone, referral..." />
+    <select id="statusFilter">
+      <option value="all">All Status</option>
+      <option value="Pending">Pending</option>
+      <option value="Approved">Approved</option>
+      <option value="Rejected">Rejected</option>
+    </select>
+    <button class="export" id="exportBtn">Export CSV</button>
+    <button class="logout" id="logoutBtn">Logout</button>
+  </div>
+</header>
+
+<div class="statbar" id="stats">
+  <div class="stat" id="statTotal">Total: 0</div>
+  <div class="stat" id="statApproved">Approved: 0</div>
+  <div class="stat" id="statPending">Pending: 0</div>
+  <div class="stat" id="statRejected">Rejected: 0</div>
+  <div class="stat" id="statFees">Fees: Ksh 0</div>
+</div>
+
+<div class="bulk-tools">
+  <label><input type="checkbox" id="selectAll" /> Select all visible</label>
+  <button id="bulkApprove" class="approve">Bulk Approve</button>
+  <button id="bulkPending" class="pend">Bulk Pending</button>
+  <button id="bulkReject" class="reject">Bulk Reject</button>
+  <button id="bulkDelete" class="del">Bulk Delete</button>
+</div>
+
+<table id="usersTable" aria-live="polite">
+  <thead>
+    <tr>
+      <th></th>
+      <th>#</th>
+      <th>Full Name</th>
+      <th>Phone</th>
+      <th>Age</th>
+      <th>Location</th>
+      <th>Purpose</th>
+      <th>Referral</th>
+      <th>Fee</th>
+      <th>Award</th>
+      <th>Txn ID</th>
+      <th>Sender</th>
+      <th>Pay Phone</th>
+      <th>Date/Time</th>
+      <th>Status</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody id="usersBody"></tbody>
+</table>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* ===== Admin page (self-contained) =====
+   This file initializes Firebase with the config you provided earlier
+   and connects to the Realtime Database URL https://nyota-funds-default-rtdb.firebaseio.com/
+   It shows live submissions, allows status updates, exports CSV, and shows notifications.
+*/
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import {
+  getDatabase, ref, onValue, update, remove, onChildAdded
+} from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+/* --------- Firebase config (your project) ---------
+   Using the config you shared earlier so this page works standalone.
+   If you'd prefer to keep a separate firebase-config.js, you can remove
+   the block below and import database from your file instead.
+*/
+const firebaseConfig = {
+  apiKey: "AIzaSyCrG2oPJ7zbEja7__rEhWGjZ0PCsfPKMrk",
+  authDomain: "nyota-funds.firebaseapp.com",
+  databaseURL: "https://nyota-funds-default-rtdb.firebaseio.com",
+  projectId: "nyota-funds",
+  storageBucket: "nyota-funds.firebasestorage.app",
+  messagingSenderId: "468401266554",
+  appId: "1:468401266554:web:c055fd0ef68ea8789340c3",
+  measurementId: "G-QG1VPEY29B"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+/* ---------- UI elements ---------- */
+const usersBody = document.getElementById('usersBody');
+const searchInput = document.getElementById('search');
+const statusFilter = document.getElementById('statusFilter');
+const exportBtn = document.getElementById('exportBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+const selectAll = document.getElementById('selectAll');
+const toast = document.getElementById('toast');
+
+const statTotal = document.getElementById('statTotal');
+const statApproved = document.getElementById('statApproved');
+const statPending = document.getElementById('statPending');
+const statRejected = document.getElementById('statRejected');
+const statFees = document.getElementById('statFees');
+
+const bulkApprove = document.getElementById('bulkApprove');
+const bulkPending = document.getElementById('bulkPending');
+const bulkReject = document.getElementById('bulkReject');
+const bulkDelete = document.getElementById('bulkDelete');
+
+let usersCache = {}; // key -> user
+
+/* ---------- Admin auth check ---------- */
+// keeps same admin login localStorage.key used elsewhere
+if(localStorage.getItem('adminLoggedIn') !== 'true'){
+  alert('Please login as admin first.');
+  window.location.href = 'admin-login.html';
+}
+
+/* ---------- DB ref and render ---------- */
+const usersRef = ref(db, 'users');
+
+function escapeHtml(str=''){ return String(str).replace(/[&<>"'`]/g, (s)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;' })[s]); }
+
+function renderTable(filterText = '', filterStatus = 'all') {
+  usersBody.innerHTML = '';
+  let index = 0;
+  let totalFees = 0;
+  let approved = 0, pending = 0, rejected = 0;
+
+  Object.keys(usersCache).sort().forEach((key) => {
+    const u = usersCache[key];
+    totalFees += Number(u.registrationFee || 0);
+    if (u.status === 'Approved') approved++;
+    else if (u.status === 'Pending') pending++;
+    else if (u.status === 'Rejected') rejected++;
+
+    const combined = ((u.fullName||'') + ' ' + (u.phone||'') + ' ' + (u.referralCode||'')).toLowerCase();
+    if ((filterText && !combined.includes(filterText.toLowerCase())) || (filterStatus !== 'all' && u.status !== filterStatus)) return;
+
+    index++;
+    const tr = document.createElement('tr');
+    if (u.status === 'Pending') tr.classList.add('new-entry');
+
+    tr.innerHTML = `
+      <td><input type="checkbox" data-key="${key}" class="row-checkbox"></td>
+      <td>${index}</td>
+      <td>${escapeHtml(u.fullName)}</td>
+      <td>${escapeHtml(u.phone)}</td>
+      <td>${escapeHtml(u.age||'')}</td>
+      <td>${escapeHtml(u.location||'')}</td>
+      <td>${escapeHtml(u.purpose||'')}</td>
+      <td>${escapeHtml(u.referralCode||'')}</td>
+      <td>${escapeHtml(u.registrationFee||'')}</td>
+      <td>${escapeHtml(u.awardAmount||'')}</td>
+      <td>${escapeHtml(u.transactionId||'')}</td>
+      <td>${escapeHtml(u.senderName||'')}</td>
+      <td>${escapeHtml(u.paymentPhone||'')}</td>
+      <td>${escapeHtml(u.dateTime||'')}</td>
+      <td id="status-${key}">${escapeHtml(u.status||'')}</td>
+      <td>
+        <button class="action approve" data-key="${key}">Approve</button>
+        <button class="action pend" data-key="${key}">Pending</button>
+        <button class="action reject" data-key="${key}">Reject</button>
+        <button class="action del" data-key="${key}">Delete</button>
+        <button class="action" data-key="${key}" id="wa-${key}" style="background:#128C7E;margin-left:6px">WA</button>
+      </td>
+    `;
+    usersBody.appendChild(tr);
+  });
+
+  // update stats
+  statTotal.textContent = `Total: ${Object.keys(usersCache).length}`;
+  statApproved.textContent = `Approved: ${approved}`;
+  statPending.textContent = `Pending: ${pending}`;
+  statRejected.textContent = `Rejected: ${rejected}`;
+  statFees.textContent = `Fees: Ksh ${totalFees}`;
+}
+
+/* ---------- Realtime sync ---------- */
+onValue(usersRef, snapshot => {
+  usersCache = {};
+  snapshot.forEach(child => usersCache[child.key] = child.val());
+  renderTable(searchInput.value, statusFilter.value);
+});
+
+/* ---------- new-submission toast ---------- */
+onChildAdded(usersRef, (snap) => {
+  const newUser = snap.val();
+  showToast(`New submission: ${newUser.fullName} — ${newUser.phone}`, {
+    actionText: 'Open WhatsApp',
+    action: () => {
+      const adminNumber = '254103147454';
+      const msg = `New submission: ${newUser.fullName}\nPhone: ${newUser.phone}\nFee: ${newUser.registrationFee}\nTxn: ${newUser.transactionId}`;
+      window.open(`https://wa.me/${adminNumber}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+  });
+});
+
+/* ---------- toast helper ---------- */
+function showToast(text, opts={}) {
+  toast.textContent = text;
+  if (opts.actionText) {
+    const btn = document.createElement('button');
+    btn.textContent = opts.actionText;
+    btn.style.marginLeft = '10px';
+    btn.style.background = '#25D366';
+    btn.style.border = 'none';
+    btn.style.color = 'white';
+    btn.style.padding = '6px 10px';
+    btn.style.borderRadius = '6px';
+    btn.onclick = opts.action;
+    toast.appendChild(btn);
+  }
+  toast.style.display = 'block';
+  setTimeout(()=>{ toast.style.display = 'none'; toast.innerHTML = ''; }, 8000);
+}
+
+/* ---------- action buttons (delegated) ---------- */
+usersBody.addEventListener('click', (e) => {
+  const key = e.target.dataset.key;
+  if (!key) return;
+  if (e.target.classList.contains('approve')) return updateStatus(key, 'Approved');
+  if (e.target.classList.contains('pend')) return updateStatus(key, 'Pending');
+  if (e.target.classList.contains('reject')) return updateStatus(key, 'Rejected');
+  if (e.target.classList.contains('del')) return deleteUser(key);
+  if (e.target.id && e.target.id.startsWith('wa-')) {
+    const u = usersCache[key];
+    if (!u) return;
+    const recipient = u.paymentPhone || u.phone || '';
+    const msg = `Hello ${u.fullName}, Admin checking about your NYOTA submission. Transaction: ${u.transactionId}`;
+    window.open(`https://wa.me/${recipient.replace('+','')}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+});
+
+/* ---------- update / delete ---------- */
+function updateStatus(key, status) {
+  update(ref(db, `users/${key}`), { status })
+    .catch(err => alert('Update failed: ' + err));
+}
+function deleteUser(key) {
+  if (!confirm('Delete this user?')) return;
+  remove(ref(db, `users/${key}`)).catch(err => alert('Delete failed: ' + err));
+}
+
+/* ---------- search/filter ---------- */
+searchInput.addEventListener('input', ()=> renderTable(searchInput.value, statusFilter.value));
+statusFilter.addEventListener('change', ()=> renderTable(searchInput.value, statusFilter.value));
+
+/* ---------- export CSV ---------- */
+exportBtn.addEventListener('click', () => {
+  const rows = [['Full Name','Phone','Age','Location','Purpose','Referral','Fee','Award','Txn','Sender','PayPhone','DateTime','Status']];
+  for (const key in usersCache) {
+    const u = usersCache[key];
+    rows.push([u.fullName,u.phone,u.age,u.location,u.purpose,u.referralCode||'',u.registrationFee||'',u.awardAmount||'',u.transactionId||'',u.senderName||'',u.paymentPhone||'',u.dateTime||'',u.status||'']);
+  }
+  const csv = rows.map(r=>r.map(cell=>`"${String(cell||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'nyota_users.csv'; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); URL.revokeObjectURL(url); a.remove();
+});
+
+/* ---------- bulk actions ---------- */
+selectAll.addEventListener('change', ()=> document.querySelectorAll('.row-checkbox').forEach(cb=>cb.checked = selectAll.checked));
+function getSelectedKeys(){ return Array.from(document.querySelectorAll('.row-checkbox')).filter(cb=>cb.checked).map(cb=>cb.dataset.key); }
+
+bulkApprove.addEventListener('click', ()=> bulkUpdate('Approved'));
+bulkPending.addEventListener('click', ()=> bulkUpdate('Pending'));
+bulkReject.addEventListener('click', ()=> bulkUpdate('Rejected'));
+bulkDelete.addEventListener('click', ()=> {
+  const keys = getSelectedKeys();
+  if(!keys.length) return alert('Select rows first');
+  if(!confirm(`Delete ${keys.length} users?`)) return;
+  keys.forEach(k=> remove(ref(db, `users/${k}`)));
+});
+function bulkUpdate(status){ const keys = getSelectedKeys(); if(!keys.length) return alert('Select rows first'); keys.forEach(k=> update(ref(db, `users/${k}`), { status }).catch(e=>console.error(e))); }
+
+/* ---------- logout ---------- */
+logoutBtn.addEventListener('click', ()=> { localStorage.removeItem('adminLoggedIn'); window.location.href = 'admin-login.html'; });
+
+</script>
+</body>
+</html>

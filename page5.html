@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment | NYOTA FUNDS</title>
+<style>
+  body { font-family:Arial, sans-serif; background:#f0f4f7; padding:20px; margin:0; }
+  .step { text-align:center; font-weight:bold; margin-bottom:10px; }
+  h2 { text-align:center; color:#2c3e50; }
+  .instructions { background:#fff3cd; padding:15px 20px; border-left:5px solid #ffecb5; margin:15px 0; border-radius:10px; }
+  form { display:flex; flex-direction:column; max-width:400px; margin:0 auto; }
+  input { padding:12px; margin:10px 0; font-size:16px; border-radius:8px; border:1px solid #ccc; }
+  .buttons { display:flex; justify-content:space-between; margin-top:10px; }
+  button { padding:12px 20px; font-size:16px; border:none; border-radius:8px; cursor:pointer; }
+  .back { background:#95a5a6; color:white; }
+  .back:hover { background:#7f8c8d; }
+  .submit { background:#27ae60; color:white; }
+  .submit:hover { background:#1e8449; }
+  .whatsapp { margin-top:20px; text-align:center; }
+  .whatsapp a { padding:12px 20px; background:#25D366; color:white; border-radius:8px; text-decoration:none; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<div class="step">Step 5 of 6</div>
+<h2>Complete Your Registration Payment</h2>
+
+<div class="instructions">
+  <p>You must pay the registration fee via MPesa:</p>
+  <p><strong>Phone Number:</strong> 0702448518</p>
+  <p><strong>Name:</strong> JOHN CHUMO</p>
+  <p><strong>Selected Fee:</strong> <span id="fee"></span></p>
+  <p><strong>Award You Will Receive:</strong> <span id="award"></span></p>
+</div>
+
+<form id="paymentForm">
+  <input type="text" name="senderName" placeholder="MPesa Sender Name" required>
+  <input type="tel" name="paymentPhone" placeholder="Phone Number used for Payment" required>
+  <input type="text" name="transactionId" placeholder="MPesa Transaction ID" required>
+
+  <div class="buttons">
+    <button type="button" class="back" onclick="location.href='page4.html'">Back</button>
+    <button type="submit" class="submit">Submit Payment Details</button>
+  </div>
+</form>
+
+<div class="whatsapp">
+  <a href="https://wa.me/message/4XJFZPDSW4KUE1" target="_blank">💬 Need Support? Chat Admin on WhatsApp</a>
+</div>
+
+<script type="module">
+import { ref, push, set } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+import { database } from "./firebase-config.js";
+
+const form = document.getElementById('paymentForm');
+
+// Load dynamic registration fee & award amount
+const registrationFee = localStorage.getItem('registrationFee') || '';
+const awardAmount = localStorage.getItem('awardAmount') || '';
+document.getElementById('fee').textContent = "Ksh " + registrationFee;
+document.getElementById('award').textContent = "Ksh " + awardAmount;
+
+form.addEventListener('submit', function(e){
+  e.preventDefault();
+
+  // Prepare user data
+  const userData = {
+    fullName: localStorage.getItem('fullName') || '',
+    phone: localStorage.getItem('phone') || '',
+    age: localStorage.getItem('age') || '',
+    location: localStorage.getItem('location') || '',
+    purpose: localStorage.getItem('purpose') || '',
+    referralCode: localStorage.getItem('referralCode') || '',
+    registrationFee: registrationFee,
+    awardAmount: awardAmount,
+    transactionId: this.transactionId.value,
+    senderName: this.senderName.value,
+    paymentPhone: this.paymentPhone.value,
+    dateTime: new Date().toLocaleString(),
+    status: "Pending"
+  };
+
+  // Save to Firebase
+  const usersRef = ref(database, "users");
+  const newUserRef = push(usersRef);
+
+  set(newUserRef, userData)
+    .then(() => {
+      alert("Payment submitted successfully!");
+      // ✅ Redirect user to page6.html
+      window.location.href = "page6.html";
+    })
+    .catch(err => {
+      console.error(err);
+      alert("Submission failed. Please try again.");
+    });
+});
+</script>
+
+</body>
+</html>

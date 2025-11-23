@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYOTA FUNDS - Confirmation</title>
+<style>
+  body {
+    margin:0;
+    font-family: Arial, sans-serif;
+    background-image:url('page6-bg.jpg');
+    background-size:cover;
+    background-position:center;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+  }
+  .container {
+    background: rgba(0,0,0,0.7);
+    padding:25px;
+    border-radius:12px;
+    max-width:400px;
+    text-align:center;
+    color:white;
+  }
+  h2 { margin-bottom:20px; }
+  .loader {
+    margin:20px auto;
+    border:5px solid #eee;
+    border-top:5px solid gold;
+    border-radius:50%;
+    width:55px;
+    height:55px;
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin { 0%{transform:rotate(0deg);} 100%{transform:rotate(360deg);} }
+  .user-details { text-align:left; margin-top:15px; font-size:16px; }
+  .user-details p { margin:5px 0; }
+  .referral { margin-top:20px; }
+  .referral input { width:80%; padding:10px; border-radius:8px; border:none; margin-bottom:10px; }
+  .buttons { display:flex; justify-content:space-between; margin-top:10px; }
+  .buttons button, .buttons a { padding:10px 15px; border:none; border-radius:8px; cursor:pointer; text-decoration:none; color:white; font-weight:bold; }
+  .copy-btn { background:#3498db; }
+  .whatsapp-btn { background:#25D366; }
+  .home-btn { display:block; margin-top:15px; padding:12px 20px; background:gold; color:black; font-weight:bold; border-radius:8px; text-decoration:none; text-align:center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Thank You — Your Submission is Received</h2>
+  <div class="loader"></div>
+  <p>Please wait for verification. You will receive a call from the <strong>CEO Manager of NYOTA FUNDS</strong>.</p>
+
+  <div class="user-details" id="userDetails"></div>
+
+  <div class="referral">
+    <h3>Your Referral Code & Link</h3>
+    <input type="text" id="referralLink" readonly>
+    <div class="buttons">
+      <button class="copy-btn" onclick="copyReferral()">Copy Link</button>
+      <a class="whatsapp-btn" id="whatsappShare" target="_blank">Share on WhatsApp</a>
+    </div>
+  </div>
+
+  <a href="index.html" class="home-btn">⬅ Back to Home</a>
+</div>
+
+<script type="module">
+import { ref, query, limitToLast, onValue } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+import { database } from './firebase-config.js';
+
+const detailsDiv = document.getElementById('userDetails');
+const referralInput = document.getElementById('referralLink');
+const whatsappShare = document.getElementById('whatsappShare');
+
+const usersRef = query(ref(database, 'users'), limitToLast(1));
+
+onValue(usersRef, snapshot => {
+  snapshot.forEach(childSnapshot => {
+    const user = childSnapshot.val();
+
+    detailsDiv.innerHTML = `
+      <h3>Your Submitted Details:</h3>
+      <p><strong>Full Name:</strong> ${user.fullName}</p>
+      <p><strong>Phone:</strong> ${user.phone}</p>
+      <p><strong>Age:</strong> ${user.age}</p>
+      <p><strong>Location:</strong> ${user.location}</p>
+      <p><strong>Purpose:</strong> ${user.purpose}</p>
+      <p><strong>Registration Fee:</strong> Ksh ${user.registrationFee}</p>
+      <p><strong>Award Amount:</strong> Ksh ${user.awardAmount}</p>
+      <p><strong>Transaction ID:</strong> ${user.transactionId}</p>
+      <p><strong>Sender Name:</strong> ${user.senderName}</p>
+      <p><strong>Payment Phone:</strong> ${user.paymentPhone}</p>
+      <p><strong>Submission Time:</strong> ${user.dateTime}</p>
+    `;
+
+    // Create referral link with referral code
+    const referralCode = user.referralCode || 'no-code';
+    const referralURL = `${window.location.origin}/index.html?ref=${referralCode}`;
+    referralInput.value = referralURL;
+
+    // Set WhatsApp share link
+    const whatsappMsg = `Join NYOTA FUNDS using my referral link and receive your Award! ${referralURL}`;
+    whatsappShare.href = `https://wa.me/?text=${encodeURIComponent(whatsappMsg)}`;
+  });
+});
+
+// Copy referral link
+function copyReferral(){
+  referralInput.select();
+  referralInput.setSelectionRange(0, 99999);
+  navigator.clipboard.writeText(referralInput.value).then(() => {
+    alert("Referral link copied!");
+  });
+}
+</script>
+</body>
+</html>

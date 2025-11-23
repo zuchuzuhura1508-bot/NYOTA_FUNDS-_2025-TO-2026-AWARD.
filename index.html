@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYOTA FUNDS</title>
+<style>
+  body, html { margin:0; padding:0; height:100%; font-family:Arial,sans-serif; }
+  .welcome-container {
+    height: 90vh;
+    background: url('background.png') no-repeat center center fixed;
+    background-size: cover;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    padding:25px;
+    color:white;
+    text-shadow:2px 2px 6px rgba(0,0,0,0.8);
+  }
+  .logo-image { width:400px; height:auto; margin-bottom:1px; cursor:pointer; }
+  h1 { font-size:42px; margin-bottom:1px; }
+  p { font-size:30px; margin-bottom:5px; max-width:800px; line-height:1.5; }
+  .button-group { display:flex; gap:20px; margin-top:20px; flex-wrap:wrap; justify-content:center; }
+  button { padding:18px 40px; font-size:22px; border:none; border-radius:12px; background-color: rgba(52,152,219,0.9); color:white; cursor:pointer; transition:0.3s; }
+  button:hover { background-color: rgba(41,128,185,1); }
+  .admin-btn { background-color: rgba(231,76,60,0.9); display:none; }
+  .admin-btn:hover { background-color: rgba(192,57,43,1); }
+</style>
+</head>
+<body>
+<div class="welcome-container">
+  <img src="nyota.jpg" class="logo-image" alt="NYOTA FUNDS Logo" id="logo">
+  <h1>Welcome to NYOTA FUNDS</h1>
+  <p>National Youth Opportunities Towards Advancement — Empowering young Kenyans through financial support, growth, and opportunity.</p>
+  <div class="button-group">
+    <button onclick="location.href='page2.html'">Proceed</button>
+    <button class="admin-btn" id="adminBtn" onclick="location.href='admin-login.html'">Admin Login</button>
+  </div>
+</div>
+<script>
+let clickCount=0;
+const logo=document.getElementById('logo');
+const adminBtn=document.getElementById('adminBtn');
+logo.addEventListener('click',()=>{
+  clickCount++;
+  if(clickCount>=5){
+    adminBtn.style.display='inline-block';
+    alert('Admin button revealed!');
+  }
+});
+</script>
+</body>
+</html>

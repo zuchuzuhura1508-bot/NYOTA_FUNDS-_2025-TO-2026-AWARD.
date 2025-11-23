@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NYOTA FUNDS Admin Login</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#f0f4f7; display:flex; justify-content:center; align-items:center; height:100vh; margin:0; }
+  .login-container { background:white; padding:30px; border-radius:12px; box-shadow:0 4px 8px rgba(0,0,0,0.3); width:300px; text-align:center; }
+  h2 { margin-bottom:20px; color:#2c3e50; }
+  input { width:100%; padding:12px; margin:10px 0; font-size:16px; border-radius:8px; border:1px solid #ccc; }
+  button { padding:12px 20px; font-size:16px; border:none; border-radius:8px; cursor:pointer; background:#3498db; color:white; width:100%; }
+  button:hover { background:#2980b9; }
+  .error { color:red; margin-top:10px; display:none; }
+</style>
+</head>
+<body>
+
+<div class="login-container">
+  <h2>Admin Login</h2>
+  <input type="password" id="pin" placeholder="Enter Admin Pin">
+  <button onclick="login()">Login</button>
+  <div class="error" id="error">Incorrect Pin!</div>
+</div>
+
+<script>
+  function login(){
+    const pin = document.getElementById('pin').value;
+    if(pin === '1508rono1'){ // updated pin
+      localStorage.setItem('adminLoggedIn', 'true');
+      window.location.href = 'admin.html';
+    } else {
+      document.getElementById('error').style.display = 'block';
+      setTimeout(()=>{document.getElementById('error').style.display='none';}, 3000);
+    }
+  }
+
+  if(localStorage.getItem('adminLoggedIn') === 'true'){
+    window.location.href = 'admin.html';
+  }
+</script>
+
+</body>
+</html>
